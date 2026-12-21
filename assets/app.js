@@ -62,6 +62,8 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
       postalCode:  (data.get('zip')     || '').trim() || undefined,
       isEmergency: data.get('emergency') === 'yes',
       details:     (data.get('details') || '').trim() || undefined,
+      referral:    (data.get('referral') || '').trim() || undefined,
+      slotId:      (data.get('slotId')  || '').trim() || undefined,
     };
 
     submitBtn.disabled = true;
@@ -82,10 +84,133 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
 
       formView.style.display = 'none';
       successView.style.display = 'block';
+      // If they reserved a time, set expectations that it's pending confirmation.
+      if (payload.slotId) {
+        var successMsg = document.getElementById('success-msg');
+        if (successMsg) {
+          successMsg.textContent =
+            'Thank you — your estimate time is reserved and pending our confirmation. We will reach out shortly to finalize it.';
+        }
+      }
     } catch (err) {
       showError((err && err.message) || 'Something went wrong. Please try again.');
       submitBtn.disabled = false;
       submitBtn.textContent = 'Send request';
     }
   });
+})();
+
+// #1 — Referral capture. This runs on EVERY page so a ?referral=... (or
+// ?utm_source=...) that lands on the homepage is remembered and still applied
+// when the visitor later reaches the contact form on another page. Without
+// this, the param is lost as soon as they navigate away from the landing page.
+var REFERRAL_KEY = 'bne_referral';
+(function () {
+  try {
+    var p = new URLSearchParams(location.search);
+    var ref = p.get('referral') || p.get('utm_source');
+    if (ref) localStorage.setItem(REFERRAL_KEY, ref.slice(0, 120));
+  } catch (e) { /* private mode / no storage — noop */ }
+})();
+
+// Estimate-slot picker.
+var SLOTS_ENDPOINT = 'https://vzwecznvjwlzcaidzgmz.functions.supabase.co/list-estimate-slots';
+
+(function () {
+  var form = document.getElementById('quote-form');
+  if (!form) return;
+
+  // Fill the hidden referral field from the current URL, falling back to the
+  // value remembered from an earlier page.
+  try {
+    var params = new URLSearchParams(location.search);
+    var referral = params.get('referral') || params.get('utm_source') || '';
+    if (!referral) { try { referral = localStorage.getItem(REFERRAL_KEY) || ''; } catch (e) { referral = ''; } }
+    var referralField = document.getElementById('referral-field');
+    if (referralField && referral) referralField.value = referral.slice(0, 120);
+  } catch (e) { /* noop */ }
+
+  // #2 — estimate-slot picker. Fetch open slots; let the visitor tentatively
+  // reserve one. Hidden for emergencies (they need an immediate response).
+  var bookingSection = document.getElementById('booking-section');
+  var slotList = document.getElementById('slot-list');
+  var slotIdField = document.getElementById('slot-id-field');
+  var emergencyBox = form.querySelector('input[name="emergency"]');
+  if (!bookingSection || !slotList || !slotIdField) return;
+
+  var selectedBtn = null;
+
+  function clearSelection() {
+    selectedBtn = null;
+    slotIdField.value = '';
+    slotList.querySelectorAll('.slot-btn').forEach(function (b) { b.classList.remove('selected'); });
+  }
+
+  function fmtDayLabel(d) {
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  function fmtTime(d) {
+    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function renderSlots(slots) {
+    slotList.innerHTML = '';
+    if (!slots.length) { bookingSection.style.display = 'none'; return; }
+
+    // Group by day.
+    var byDay = {};
+    slots.forEach(function (s) {
+      var start = new Date(s.startsAt);
+      var key = start.toISOString().slice(0, 10);
+      (byDay[key] = byDay[key] || []).push(s);
+    });
+
+    Object.keys(byDay).sort().forEach(function (key) {
+      var group = document.createElement('div');
+      group.className = 'slot-day';
+      var heading = document.createElement('p');
+      heading.className = 'slot-day-label';
+      heading.textContent = fmtDayLabel(new Date(byDay[key][0].startsAt));
+      group.appendChild(heading);
+
+      var row = document.createElement('div');
+      row.className = 'slot-day-times';
+      byDay[key].forEach(function (s) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-btn';
+        btn.textContent = fmtTime(new Date(s.startsAt));
+        btn.addEventListener('click', function () {
+          if (selectedBtn === btn) { clearSelection(); return; }
+          slotList.querySelectorAll('.slot-btn').forEach(function (b) { b.classList.remove('selected'); });
+          btn.classList.add('selected');
+          selectedBtn = btn;
+          slotIdField.value = s.id;
+        });
+        row.appendChild(btn);
+      });
+      group.appendChild(row);
+      slotList.appendChild(group);
+    });
+
+    // Respect the emergency toggle's current state.
+    syncEmergency();
+  }
+
+  function syncEmergency() {
+    var isEmergency = emergencyBox && emergencyBox.checked;
+    if (isEmergency) {
+      bookingSection.style.display = 'none';
+      clearSelection();
+    } else if (slotList.children.length) {
+      bookingSection.style.display = 'block';
+    }
+  }
+
+  if (emergencyBox) emergencyBox.addEventListener('change', syncEmergency);
+
+  fetch(SLOTS_ENDPOINT + '?companyId=' + encodeURIComponent(COMPANY_ID))
+    .then(function (r) { return r.ok ? r.json() : { slots: [] }; })
+    .then(function (json) { renderSlots((json && json.slots) || []); })
+    .catch(function () { /* availability is optional — never block the form */ });
 })();

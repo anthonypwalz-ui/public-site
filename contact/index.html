@@ -5,9 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta http-equiv="Cache-Control" content="public, max-age=3600" />
 <title>Contact Bold North Electric</title>
-<meta name="description" content="Request a free estimate or schedule service in the Twin Cities. Call, email, or use the quote form. 24/7 emergency dispatch available." />
-<link rel="stylesheet" href="https://boldnorthelectric.com/assets/styles.min.css" />
+<meta name="description" content="Request an estimate ($49 travel charge, waived with purchase) or schedule service in the Twin Cities. Call, email, or use the quote form. 24/7 emergency dispatch available." />
+<link rel="stylesheet" href="https://boldnorthelectric.com/assets/styles.min.css?v=10" />
 <link rel="icon" href="https://boldnorthelectric.com/assets/icon.png" type="image/png" />
+<!-- Google Tag Manager (GTM-PDFNC7GS). Deferred: gtm.js is fetched only after
+     the page has fully loaded and the browser is idle, so it never delays rendering. -->
+<script>
+window.dataLayer=window.dataLayer||[];
+function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());
+dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+(function(){
+  function load(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=GTM-PDFNC7GS';document.head.appendChild(s);}
+  function idle(){if('requestIdleCallback' in window){requestIdleCallback(load,{timeout:2000});}else{setTimeout(load,1);}}
+  if(document.readyState==='complete'){idle();}else{window.addEventListener('load',idle);}
+})();
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -60,6 +73,12 @@
             <input type="checkbox" name="emergency" value="yes" />
             <span>This is an emergency <span class="checkbox-hint">(e.g. power loss, popping or buzzing sounds from electrical, the smell of smoke, or getting shocked by things that shouldn&rsquo;t shock you like water pipes)</span></span>
           </label>
+          <div id="booking-section" style="display:none">
+            <p class="booking-intro">Want to reserve an estimate time? Pick a slot below and we&rsquo;ll confirm it. Estimate visits are a $49 travel charge, waived with purchase. (Optional &mdash; you can also just send your request.)</p>
+            <div id="slot-list" class="slot-list"></div>
+          </div>
+          <input type="hidden" name="referral" id="referral-field" />
+          <input type="hidden" name="slotId" id="slot-id-field" />
           <label>Details <textarea name="details" rows="5" placeholder="Briefly describe the project or problem&hellip;"></textarea></label>
           <p id="error-msg" style="display:none;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;color:#b91c1c;font-size:0.85rem;margin-bottom:8px"></p>
           <button class="btn btn-primary" type="submit" id="submit-btn">Send request</button>
@@ -67,7 +86,7 @@
         </form>
       </div>
       <div id="success-view" style="display:none;text-align:center;padding:20px 0">
-        <p class="form-success">Thank you &mdash; we will be reaching out soon.</p>
+        <p class="form-success" id="success-msg">Thank you &mdash; we will be reaching out soon.</p>
       </div>
 
     </div>
@@ -89,7 +108,7 @@
   </div>
   <p class="copy">&copy; <span id="year"></span> Bold North Electric. All rights reserved.</p>
 </footer>
-<script src="https://boldnorthelectric.com/assets/app.min.js" defer></script>
+<script src="https://boldnorthelectric.com/assets/app.min.js?v=10" defer></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

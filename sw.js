@@ -10,13 +10,19 @@
 
 'use strict';
 
-var CACHE_VERSION = 'v6';
+// Bump this on every deploy that changes app.min.js or styles.min.css, and keep
+// the ?v=N on the PRECACHE_ASSETS URLs in sync with the ?v=N in the HTML asset
+// references. The version query makes each release a distinct URL, so neither
+// this cache nor Cloudflare's edge can serve a stale asset. (Pre-v8 releases
+// used a bare URL, which let a stale edge copy get precached — see git log.)
+var CACHE_VERSION = 'v10';
+var ASSET_VER = '?v=10';
 var STATIC_CACHE  = 'static-'  + CACHE_VERSION;
 var PAGE_CACHE    = 'pages-'   + CACHE_VERSION;
 
 var PRECACHE_ASSETS = [
-  '/assets/styles.min.css',
-  '/assets/app.min.js',
+  '/assets/styles.min.css' + ASSET_VER,
+  '/assets/app.min.js' + ASSET_VER,
   '/assets/logo.png',
   '/assets/icon.png',
   '/assets/favicon.svg'

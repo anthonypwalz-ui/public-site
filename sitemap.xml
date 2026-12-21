@@ -16,6 +16,61 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://boldnorthelectric.com/service-areas/st-paul/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/minneapolis/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/coon-rapids-blaine-andover/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/forest-lake-lino-lakes-stacy/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/st-francis-oak-grove-east-bethel/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/elk-river-zimmerman-becker/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/rockford-loretto-medina/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/albertville-st-michael-monticello/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/maple-grove-plymouth-brooklyn-park/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/chaska-chanhassen-eden-prairie/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/service-areas/white-bear-lake-vadnais-heights-mahtomedi/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://boldnorthelectric.com/about/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

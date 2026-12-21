@@ -160,6 +160,32 @@ h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.05; letter-spacing: -0.02
   padding: 64px 0;
 }
 
+/* Google reviews (curated) */
+.reviews { padding: 64px 0 8px; }
+.reviews-eyebrow { display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+.g-mark { width: 18px; height: 18px; }
+.reviews-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start;
+}
+@media (max-width: 900px) { .reviews-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .reviews-grid { grid-template-columns: 1fr; } }
+.review-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow);
+}
+.review-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.review-avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  color: #fff; font-weight: 700; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.review-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.review-name { font-weight: 600; color: var(--ink); font-size: 15px; line-height: 1.2; }
+.review-stars { color: #fbbc05; font-size: 14px; letter-spacing: 1px; margin-top: 2px; }
+.review-g { width: 18px; height: 18px; flex-shrink: 0; }
+.review-text { margin: 0; color: var(--sub); font-size: 14px; line-height: 1.6; }
+.reviews-cta { text-align: center; margin-top: 28px; }
+
 .card-grid {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
 }
@@ -227,6 +253,11 @@ h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.05; letter-spacing: -0.02
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
 .two-col > * { min-width: 0; }
 @media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+@media (max-width: 800px) {
+  .contact-block .two-col > #form-view,
+  .contact-block .two-col > #success-view { order: 1; }
+  .contact-block .two-col > .contact-info { order: 2; }
+}
 .check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .check-list li {
   padding-left: 28px; position: relative; color: var(--sub);
@@ -278,6 +309,20 @@ input[name="state"] { background: var(--soft); color: var(--sub); border-color: 
   background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
   padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 600;
 }
+
+/* Estimate-slot picker */
+#booking-section { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--soft); }
+.booking-intro { margin: 0 0 10px; font-size: 13px; color: var(--sub); line-height: 1.4; }
+.slot-list { display: grid; gap: 12px; }
+.slot-day-label { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.slot-day-times { display: flex; flex-wrap: wrap; gap: 8px; }
+.slot-btn {
+  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink);
+  font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.slot-btn:hover { border-color: var(--brand); color: var(--brand); }
+.slot-btn.selected { background: var(--brand); border-color: var(--brand); color: #fff; }
 
 /* Protection Plans */
 .plans-section { padding: 64px 0; background: var(--soft); }
