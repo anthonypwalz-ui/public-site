@@ -50,6 +50,7 @@ Each local page shows cities covered and Google reviews from customers in that a
 ## Contact and company
 
 - [Request a quote](https://boldnorthelectric.com/contact/): quote form and estimate time slots
+- [Coupons](https://boldnorthelectric.com/coupons/): current offers, with terms and expiration dates
 - [About](https://boldnorthelectric.com/about/): how the company works and what it commits to
 - [Google reviews](https://maps.app.goo.gl/iSCsu8zVVKD3Npp4A): customer reviews on Google
 

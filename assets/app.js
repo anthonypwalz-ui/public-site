@@ -27,6 +27,74 @@ window.addEventListener('load', function () {
   if (el) el.scrollIntoView();
 });
 
+// Phone menu
+(function () {
+  var btn = document.querySelector('.menu-toggle');
+  var nav = document.getElementById('site-nav');
+  if (!btn || !nav) return;
+  function setOpen(open) {
+    nav.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  }
+  btn.addEventListener('click', function () { setOpen(!nav.classList.contains('open')); });
+  nav.addEventListener('click', function (e) { if (e.target.closest('a')) setOpen(false); });
+  document.addEventListener('click', function (e) {
+    if (!nav.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && nav.classList.contains('open')) { setOpen(false); btn.focus(); }
+  });
+})();
+
+// Coupons: [label, last valid day]. Keep in sync with coupons/index.html.
+var COUPONS = {
+  "ev-charger": ["$100 off - EV charger installation", "2027-03-01"],
+  "panel-upgrade": ["$150 off - Electrical panel upgrade", "2027-03-01"],
+  "surge-protection": ["$50 off - Whole-home surge protection", "2027-03-01"],
+  "generator": ["$75 off - Generator hookup", "2027-03-01"],
+  "rewiring": ["$100 off - Old wiring upgrade", "2027-03-01"],
+  "hot-tub-garage": ["$75 off - Hot tub or garage circuit", "2027-03-01"],
+  "recessed-lighting": ["$75 off - Recessed lighting", "2027-03-01"],
+  "outlets-switches": ["$50 off - Outlet and switch replacement", "2027-03-01"],
+  "smoke-co-detectors": ["$100 off - Smoke and CO detectors", "2027-10-01"],
+  "seniors-military-first-responders": ["$50 or 5% off - Seniors, military and first responders", ""],
+  "new-homeowner": ["$100 off - New homeowner repairs", ""],
+  "new-homeowner-inspection": ["Free - Electrical inspection after closing", ""]
+};
+var activeCoupon = '';
+
+function couponExpired(day) {
+  // YYYY-MM-DD in Minnesota time, so an offer lasts through its final day.
+  return !!day && new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }) > day;
+}
+
+(function () {
+  // Hide expired offers wherever they appear.
+  document.querySelectorAll('[data-expires]').forEach(function (el) {
+    if (couponExpired(el.getAttribute('data-expires'))) el.hidden = true;
+  });
+
+  // Quote form: show the coupon picked on the coupons page.
+  var form = document.getElementById('quote-form');
+  if (!form) return;
+  var slug = new URLSearchParams(location.search).get('coupon') || '';
+  var coupon = Object.prototype.hasOwnProperty.call(COUPONS, slug) ? COUPONS[slug] : null;
+  if (!coupon || couponExpired(coupon[1])) return;
+  activeCoupon = coupon[0];
+
+  var note = document.createElement('p');
+  note.className = 'coupon-note';
+  var text = document.createElement('span');
+  text.textContent = 'Coupon added: ' + coupon[0];
+  var remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = 'Remove';
+  remove.addEventListener('click', function () { activeCoupon = ''; note.remove(); });
+  note.appendChild(text);
+  note.appendChild(remove);
+  form.querySelector('h2').insertAdjacentElement('afterend', note);
+})();
+
 // Quote form submission
 var INTAKE_ENDPOINT = 'https://vzwecznvjwlzcaidzgmz.functions.supabase.co/customer-intake';
 var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
@@ -61,7 +129,7 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
       state:       (data.get('state')   || '').trim() || undefined,
       postalCode:  (data.get('zip')     || '').trim() || undefined,
       isEmergency: data.get('emergency') === 'yes',
-      details:     (data.get('details') || '').trim() || undefined,
+      details:     ((activeCoupon ? 'Coupon: ' + activeCoupon + '\n\n' : '') + (data.get('details') || '').trim()).trim() || undefined,
       referral:    (data.get('referral') || '').trim() || undefined,
       slotId:      (data.get('slotId')  || '').trim() || undefined,
     };
@@ -84,6 +152,15 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
 
       formView.style.display = 'none';
       successView.style.display = 'block';
+
+      // Count a lead only once the request is accepted. No personal details are
+      // sent. Tracking must never break the form, hence the guard.
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'generate_lead', { form_name: 'website_quote_form' });
+        }
+      } catch (trackErr) { /* ignore */ }
+
       // If they reserved a time, set expectations that it's pending confirmation.
       if (payload.slotId) {
         var successMsg = document.getElementById('success-msg');

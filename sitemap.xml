@@ -71,6 +71,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://boldnorthelectric.com/coupons/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://boldnorthelectric.com/about/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -192,6 +197,26 @@
   </url>
   <url>
     <loc>https://boldnorthelectric.com/blog/common-electrical-problems-minnesota/</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/projects/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/projects/outdoor-outlet/</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/projects/hot-tub-swim-spa/</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://boldnorthelectric.com/projects/aluminum-wiring-lights/</loc>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
