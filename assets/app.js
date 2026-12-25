@@ -16,6 +16,29 @@
   } catch (e) { /* noop */ }
 })();
 
+// Analytics events (Google Analytics, via the gtag() stub in each page's head).
+// Never pass names, emails, phone numbers or addresses. Tracking must never
+// break the page, hence the guard.
+function track(name, params) {
+  try {
+    if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+  } catch (e) { /* ignore */ }
+}
+
+// Calls, emails, coupon picks and quote buttons, on every page.
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href]');
+  if (!a) return;
+  var href = a.getAttribute('href');
+  var area = a.closest('header.site-header') ? 'header' : a.closest('footer') ? 'footer' : 'page';
+  if (href.indexOf('tel:') === 0) { track('phone_click', { click_area: area }); return; }
+  if (href.indexOf('mailto:') === 0) { track('email_click', { click_area: area }); return; }
+  if (a.pathname !== '/contact/') return;
+  var coupon = new URLSearchParams(a.search).get('coupon');
+  if (coupon) track('coupon_click', { coupon_name: coupon, click_area: area });
+  else if (a.hash === '#quote-form') track('quote_button_click', { click_area: area });
+});
+
 // Correct hash-anchor scroll after full page load.
 // The sticky header logo (128px) loads async; if it shifts the layout after
 // the browser's initial hash scroll the target ends up out of view.
@@ -62,6 +85,7 @@ var COUPONS = {
   "new-homeowner-inspection": ["Free - Electrical inspection after closing", ""]
 };
 var activeCoupon = '';
+var activeCouponSlug = '';
 
 function couponExpired(day) {
   // YYYY-MM-DD in Minnesota time, so an offer lasts through its final day.
@@ -81,6 +105,7 @@ function couponExpired(day) {
   var coupon = Object.prototype.hasOwnProperty.call(COUPONS, slug) ? COUPONS[slug] : null;
   if (!coupon || couponExpired(coupon[1])) return;
   activeCoupon = coupon[0];
+  activeCouponSlug = slug;
 
   var note = document.createElement('p');
   note.className = 'coupon-note';
@@ -89,7 +114,7 @@ function couponExpired(day) {
   var remove = document.createElement('button');
   remove.type = 'button';
   remove.textContent = 'Remove';
-  remove.addEventListener('click', function () { activeCoupon = ''; note.remove(); });
+  remove.addEventListener('click', function () { activeCoupon = ''; activeCouponSlug = ''; note.remove(); });
   note.appendChild(text);
   note.appendChild(remove);
   form.querySelector('h2').insertAdjacentElement('afterend', note);
@@ -110,6 +135,11 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
 
   function showError(msg) { errorMsg.textContent = msg; errorMsg.style.display = 'block'; }
   function hideError()    { errorMsg.style.display = 'none'; }
+
+  // First time the visitor fills anything in: shows how many start but don't send.
+  form.addEventListener('input', function () {
+    track('quote_form_start', { coupon_name: activeCouponSlug || 'none' });
+  }, { once: true });
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -153,13 +183,13 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
       formView.style.display = 'none';
       successView.style.display = 'block';
 
-      // Count a lead only once the request is accepted. No personal details are
-      // sent. Tracking must never break the form, hence the guard.
-      try {
-        if (typeof window.gtag === 'function') {
-          window.gtag('event', 'generate_lead', { form_name: 'website_quote_form' });
-        }
-      } catch (trackErr) { /* ignore */ }
+      // Count a lead only once the request is accepted. No personal details are sent.
+      track('generate_lead', {
+        form_name: 'website_quote_form',
+        lead_type: payload.isEmergency ? 'emergency' : 'standard',
+        coupon_name: activeCouponSlug || 'none',
+        booked_time: payload.slotId ? 'yes' : 'no'
+      });
 
       // If they reserved a time, set expectations that it's pending confirmation.
       if (payload.slotId) {
@@ -170,6 +200,7 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
         }
       }
     } catch (err) {
+      track('quote_form_error');
       showError((err && err.message) || 'Something went wrong. Please try again.');
       submitBtn.disabled = false;
       submitBtn.textContent = 'Send request';

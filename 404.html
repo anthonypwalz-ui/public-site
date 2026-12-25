@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="public, max-age=3600" />
 <title>Page Not Found | Bold North Electric</title>
 <meta name="robots" content="noindex" />
-<link rel="stylesheet" href="https://boldnorthelectric.com/assets/styles.min.css?v=14" />
+<link rel="stylesheet" href="https://boldnorthelectric.com/assets/styles.min.css?v=16" />
 <link rel="icon" href="https://boldnorthelectric.com/assets/icon.png" type="image/png" />
 <!-- Google Tag Manager (GTM-PDFNC7GS). Deferred: gtm.js is fetched only after
      the page has fully loaded and the browser is idle, so it never delays rendering. -->
@@ -16,6 +16,8 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js',new Date());
 dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
 (function(){
+  // Live site only, so local testing never counts as a visit.
+  if(!/(^|\.)boldnorthelectric\.com$/.test(location.hostname))return;
   function load(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=GTM-PDFNC7GS';document.head.appendChild(s);}
   function idle(){if('requestIdleCallback' in window){requestIdleCallback(load,{timeout:2000});}else{setTimeout(load,1);}}
   if(document.readyState==='complete'){idle();}else{window.addEventListener('load',idle);}
@@ -76,7 +78,7 @@ dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
   </div>
   <p class="copy">&copy; <span id="year"></span> Bold North Electric. All rights reserved.</p>
 </footer>
-<script src="https://boldnorthelectric.com/assets/app.min.js?v=14" defer></script>
+<script src="https://boldnorthelectric.com/assets/app.min.js?v=16" defer></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

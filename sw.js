@@ -15,8 +15,8 @@
 // references. The version query makes each release a distinct URL, so neither
 // this cache nor Cloudflare's edge can serve a stale asset. (Pre-v8 releases
 // used a bare URL, which let a stale edge copy get precached — see git log.)
-var CACHE_VERSION = 'v14';
-var ASSET_VER = '?v=14';
+var CACHE_VERSION = 'v16';
+var ASSET_VER = '?v=16';
 var STATIC_CACHE  = 'static-'  + CACHE_VERSION;
 var PAGE_CACHE    = 'pages-'   + CACHE_VERSION;
 
