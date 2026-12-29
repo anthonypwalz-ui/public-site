@@ -432,7 +432,7 @@ input[name="state"] { background: var(--soft); color: var(--sub); border-color: 
 .footer-inner nav a { color: #cbd5e1; font-weight: 600; }
 .footer-inner nav a:hover { color: #fff; }
 .footer-contact a { color: #fff; font-weight: 700; }
-.copy { text-align: center; color: #64748b; font-size: 13px; margin: 16px 0 0; }
+.copy { text-align: center; color: #7e8ca0; font-size: 13px; margin: 16px 0 0; }
 @media (max-width: 800px) {
   .footer-inner { grid-template-columns: 1fr; }
 }
