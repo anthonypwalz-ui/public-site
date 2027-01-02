@@ -25,6 +25,33 @@ function track(name, params) {
   } catch (e) { /* ignore */ }
 }
 
+// Meta (Facebook) pixel. Counts page views, plus a "Lead" once a quote request is
+// accepted, which is what the Facebook ads aim for. Automatic form and button
+// capture is off, so no names, emails or phone numbers are sent. Live site only.
+var META_PIXEL_ID = '1888177748884842';
+(function () {
+  if (!META_PIXEL_ID || !/(^|\.)boldnorthelectric\.com$/.test(location.hostname)) return;
+  var f = window.fbq = function () {
+    if (f.callMethod) f.callMethod.apply(f, arguments); else f.queue.push(arguments);
+  };
+  if (!window._fbq) window._fbq = f;
+  f.push = f; f.loaded = true; f.version = '2.0'; f.queue = [];
+  f('set', 'autoConfig', false, META_PIXEL_ID);
+  f('init', META_PIXEL_ID);
+  f('track', 'PageView');
+  function load() {
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    document.head.appendChild(s);
+  }
+  // Wait until the page has finished loading, so it never slows the page down.
+  if (document.readyState === 'complete') load(); else window.addEventListener('load', load);
+})();
+function trackMeta(name, params) {
+  try { if (typeof window.fbq === 'function') window.fbq('track', name, params || {}); } catch (e) { /* ignore */ }
+}
+
 // Calls, emails, coupon picks and quote buttons, on every page.
 document.addEventListener('click', function (e) {
   var a = e.target.closest && e.target.closest('a[href]');
@@ -148,6 +175,23 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
     var data = new FormData(form);
     var name = (data.get('name') || '').trim();
     if (!name) { showError('Please enter your full name.'); return; }
+    // Required whenever we have times to offer. If none are open (or they could not
+    // load), the request still goes through and we text them times instead.
+    var booking = document.getElementById('booking-section');
+    var isEmergency = data.get('emergency') === 'yes';
+    var askForTime = booking && booking.style.display === 'block';
+    if (askForTime && !data.get('slotId')) {
+      document.getElementById('slot-error').hidden = false;
+      booking.scrollIntoView({ block: 'center' });
+      var firstTime = booking.querySelector('.slot-btn');
+      if (firstTime) firstTime.focus({ preventScroll: true });
+      return;
+    }
+    if ((askForTime || isEmergency) && !/^1?\d{10}$/.test((data.get('phone') || '').replace(/\D/g, ''))) {
+      showError('Please add a 10-digit phone number so we can ' + (isEmergency ? 'reach you.' : 'confirm your estimate appointment.'));
+      form.querySelector('input[name="phone"]').focus();
+      return;
+    }
 
     var payload = {
       companyId:   COMPANY_ID,
@@ -159,9 +203,12 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
       state:       (data.get('state')   || '').trim() || undefined,
       postalCode:  (data.get('zip')     || '').trim() || undefined,
       isEmergency: data.get('emergency') === 'yes',
-      details:     ((activeCoupon ? 'Coupon: ' + activeCoupon + '\n\n' : '') + (data.get('details') || '').trim()).trim() || undefined,
+      details:     ((activeCoupon ? 'Coupon: ' + activeCoupon + '\n\n' : '') +
+                    (data.get('details') || '').trim()).trim() || undefined,
       referral:    (data.get('referral') || '').trim() || undefined,
+      tech:        rememberedTech() || undefined,
       slotId:      (data.get('slotId')  || '').trim() || undefined,
+      newsletter:  data.get('newsletter') === 'yes',
     };
 
     submitBtn.disabled = true;
@@ -177,6 +224,8 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
       var json = await res.json().catch(function () { return {}; });
 
       if (!res.ok) {
+        // The time may have gone while they were typing: show what's open now.
+        if (res.status === 409) document.dispatchEvent(new Event('bne:slots-changed'));
         throw new Error(json.error || 'Server error (' + res.status + ')');
       }
 
@@ -190,15 +239,18 @@ var COMPANY_ID = '11111111-1111-1111-1111-111111111111';
         coupon_name: activeCouponSlug || 'none',
         booked_time: payload.slotId ? 'yes' : 'no'
       });
+      trackMeta('Lead', { content_name: activeCouponSlug || 'website_quote_form' });
 
-      // If they reserved a time, set expectations that it's pending confirmation.
-      if (payload.slotId) {
-        var successMsg = document.getElementById('success-msg');
-        if (successMsg) {
-          successMsg.textContent =
-            'Thank you — your estimate time is reserved and pending our confirmation. We will reach out shortly to finalize it.';
-        }
+      // A picked time is held, but not final until we confirm it.
+      if (payload.isEmergency) {
+        document.getElementById('success-msg').textContent =
+          'Thank you! We got your emergency request and will get ahold of you as soon as possible.';
+      } else if (payload.slotId) {
+        var picked = document.getElementById('slot-picked-time');
+        document.getElementById('success-msg').textContent = 'Thank you! You requested ' +
+          'an estimate appointment for ' + picked.textContent + '. We\u2019ll confirm shortly.';
       }
+      successView.scrollIntoView({ block: 'center' });
     } catch (err) {
       track('quote_form_error');
       showError((err && err.message) || 'Something went wrong. Please try again.');
@@ -221,6 +273,16 @@ var REFERRAL_KEY = 'bne_referral';
   } catch (e) { /* private mode / no storage — noop */ }
 })();
 
+// A tech's own link: ?tech=logan on any page. Remembered like the referral above,
+// so it still counts if the visitor looks around before filling in the form.
+var TECH_KEY = 'bne_tech';
+var linkTech = (new URLSearchParams(location.search).get('tech') || '').trim().slice(0, 80);
+if (linkTech) { try { localStorage.setItem(TECH_KEY, linkTech); } catch (e) { /* no storage */ } }
+function rememberedTech() {
+  if (linkTech) return linkTech;
+  try { return localStorage.getItem(TECH_KEY) || ''; } catch (e) { return ''; }
+}
+
 // Estimate-slot picker.
 var SLOTS_ENDPOINT = 'https://vzwecznvjwlzcaidzgmz.functions.supabase.co/list-estimate-slots';
 
@@ -238,87 +300,97 @@ var SLOTS_ENDPOINT = 'https://vzwecznvjwlzcaidzgmz.functions.supabase.co/list-es
     if (referralField && referral) referralField.value = referral.slice(0, 120);
   } catch (e) { /* noop */ }
 
-  // #2 — estimate-slot picker. Fetch open slots; let the visitor tentatively
-  // reserve one. Hidden for emergencies (they need an immediate response).
-  var bookingSection = document.getElementById('booking-section');
-  var slotList = document.getElementById('slot-list');
+  // #2: estimate appointment time picker. Required, except for emergencies (they
+  // need an immediate response) or when no times are open. The server holds the time when the form is sent.
+  var section = document.getElementById('booking-section');
+  var dayRow = document.getElementById('slot-days');
+  var timeRow = document.getElementById('slot-times');
+  var pickedNote = document.getElementById('slot-picked');
+  var pickedTime = document.getElementById('slot-picked-time');
   var slotIdField = document.getElementById('slot-id-field');
+  var phoneInput = form.querySelector('input[name="phone"]');
+  var slotError = document.getElementById('slot-error');
   var emergencyBox = form.querySelector('input[name="emergency"]');
-  if (!bookingSection || !slotList || !slotIdField) return;
+  if (!section || !dayRow || !timeRow || !slotIdField) return;
 
-  var selectedBtn = null;
+  var TZ = 'America/Chicago'; // visits are in Minnesota, wherever the visitor is
+  var slots = [];
+  var openDay = '';
 
-  function clearSelection() {
-    selectedBtn = null;
-    slotIdField.value = '';
-    slotList.querySelectorAll('.slot-btn').forEach(function (b) { b.classList.remove('selected'); });
+  function fmt(iso, opts) {
+    opts.timeZone = TZ;
+    return new Date(iso).toLocaleString('en-US', opts);
+  }
+  function dayOf(slot) { return new Date(slot.startsAt).toLocaleDateString('en-CA', { timeZone: TZ }); }
+  function timeRange(slot) {
+    var t = { hour: 'numeric', minute: '2-digit' };
+    return fmt(slot.startsAt, t) + ' \u2013 ' + fmt(slot.endsAt, t);
   }
 
-  function fmtDayLabel(d) {
-    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-  }
-  function fmtTime(d) {
-    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  function pick(slot) {
+    slotIdField.value = slot ? slot.id : '';
+    slotError.hidden = true;
+    pickedNote.hidden = !slot;
+    if (slot) pickedTime.textContent = fmt(slot.startsAt, { weekday: 'long', month: 'short', day: 'numeric' }) + ', ' + timeRange(slot);
+    render();
   }
 
-  function renderSlots(slots) {
-    slotList.innerHTML = '';
-    if (!slots.length) { bookingSection.style.display = 'none'; return; }
+  function button(className, pressed, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = className;
+    b.setAttribute('aria-pressed', String(pressed));
+    b.addEventListener('click', onClick);
+    return b;
+  }
 
-    // Group by day.
-    var byDay = {};
+  function render() {
+    var days = [];
+    slots.forEach(function (s) { if (days.indexOf(dayOf(s)) < 0) days.push(dayOf(s)); });
+    if (days.indexOf(openDay) < 0) openDay = days[0] || '';
+
+    var focusDay = dayRow.contains(document.activeElement);
+    var focusTime = timeRow.contains(document.activeElement) && document.activeElement.dataset.id;
+    dayRow.textContent = '';
+    timeRow.textContent = '';
+    days.forEach(function (day) {
+      var first = slots.filter(function (s) { return dayOf(s) === day; })[0];
+      var b = button('slot-day', day === openDay, function () { openDay = day; render(); });
+      var weekday = document.createElement('span');
+      weekday.textContent = fmt(first.startsAt, { weekday: 'short' });
+      b.appendChild(weekday);
+      b.appendChild(document.createTextNode(' ' + fmt(first.startsAt, { month: 'short', day: 'numeric' })));
+      dayRow.appendChild(b);
+      if (focusDay && day === openDay) b.focus({ preventScroll: true });
+    });
     slots.forEach(function (s) {
-      var start = new Date(s.startsAt);
-      var key = start.toISOString().slice(0, 10);
-      (byDay[key] = byDay[key] || []).push(s);
+      if (dayOf(s) !== openDay) return;
+      var chosen = slotIdField.value === s.id;
+      var b = button('slot-btn', chosen, function () { pick(s); });
+      b.dataset.id = s.id;
+      b.textContent = timeRange(s);
+      timeRow.appendChild(b);
+      if (focusTime === s.id) b.focus({ preventScroll: true });
     });
-
-    Object.keys(byDay).sort().forEach(function (key) {
-      var group = document.createElement('div');
-      group.className = 'slot-day';
-      var heading = document.createElement('p');
-      heading.className = 'slot-day-label';
-      heading.textContent = fmtDayLabel(new Date(byDay[key][0].startsAt));
-      group.appendChild(heading);
-
-      var row = document.createElement('div');
-      row.className = 'slot-day-times';
-      byDay[key].forEach(function (s) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'slot-btn';
-        btn.textContent = fmtTime(new Date(s.startsAt));
-        btn.addEventListener('click', function () {
-          if (selectedBtn === btn) { clearSelection(); return; }
-          slotList.querySelectorAll('.slot-btn').forEach(function (b) { b.classList.remove('selected'); });
-          btn.classList.add('selected');
-          selectedBtn = btn;
-          slotIdField.value = s.id;
-        });
-        row.appendChild(btn);
-      });
-      group.appendChild(row);
-      slotList.appendChild(group);
-    });
-
-    // Respect the emergency toggle's current state.
-    syncEmergency();
+    var emergency = !!(emergencyBox && emergencyBox.checked);
+    var offer = slots.length > 0 && !emergency;
+    section.style.display = offer ? 'block' : 'none';
+    phoneInput.required = offer || emergency; // we need a number to confirm or to call right away
   }
 
-  function syncEmergency() {
-    var isEmergency = emergencyBox && emergencyBox.checked;
-    if (isEmergency) {
-      bookingSection.style.display = 'none';
-      clearSelection();
-    } else if (slotList.children.length) {
-      bookingSection.style.display = 'block';
-    }
+  function load() {
+    return fetch(SLOTS_ENDPOINT + '?companyId=' + encodeURIComponent(COMPANY_ID))
+      .then(function (r) { return r.ok ? r.json() : { slots: [] }; })
+      .then(function (json) {
+        slots = (json && json.slots) || [];
+        // Keep their pick if it is still open.
+        if (slotIdField.value && !slots.some(function (s) { return s.id === slotIdField.value; })) pick(null);
+        else render();
+      })
+      .catch(function () { /* could not load times: never block the form */ });
   }
 
-  if (emergencyBox) emergencyBox.addEventListener('change', syncEmergency);
-
-  fetch(SLOTS_ENDPOINT + '?companyId=' + encodeURIComponent(COMPANY_ID))
-    .then(function (r) { return r.ok ? r.json() : { slots: [] }; })
-    .then(function (json) { renderSlots((json && json.slots) || []); })
-    .catch(function () { /* availability is optional — never block the form */ });
+  if (emergencyBox) emergencyBox.addEventListener('change', function () { pick(null); });
+  document.addEventListener('bne:slots-changed', load);
+  load();
 })();
